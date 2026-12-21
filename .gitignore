@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.playwright-mcp/
+preview/
+build/
+dist/
+*.spec
+.venv/
+venv/
+# personal data and local settings must never be committed
+config.json
+state.json
+life.json
+log-*.json
+error.log
+*.corrupt-*
