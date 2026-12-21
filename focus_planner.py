@@ -7,7 +7,7 @@
   YouTube study music is fine, other YouTube gets a 10-minute break and is then closed,
   social and time-wasting sites are flagged.
 
-Run:   pythonw focus_planner.py       (install.bat sets it to start at login)
+Run:   pythonw focus_planner.py       (or use the installer from the GitHub Releases page)
 Test the text reader without the screen:   python focus_planner.py --plan "math 1-4 ... 6-1 pm ..."
 Options: --restart (close an old copy first)   --fresh (also erase saved data)   --no-ui (do not open the screen)
 """
