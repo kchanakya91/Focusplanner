@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus Planner</title>
+<script>
+  /* apply the saved theme before the page paints (the engine's copy replaces this once it loads) */
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("fp.theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/home.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home" aria-label="Focus Planner, Today">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="var(--accent)"/>
+      <path d="M16 25.5V15" stroke="var(--on-accent)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <path d="M16 16.5c-5.5.4-8.2-2.4-8.5-7 5 -.3 8.3 1.9 8.5 7Z" fill="var(--on-accent)"/>
+      <path d="M16 13.5c.2-4.3 3-6.7 8-6.5.2 4.4-2.6 6.9-8 6.5Z" fill="var(--on-accent)" opacity=".7"/>
+    </svg>
+    <span>Focus Planner</span>
+  </a>
+  <nav class="tabs" id="tabs" aria-label="Screens">
+    <a href="#home" data-tab="home">Home</a>
+    <a href="#today" data-tab="today">Timeline</a>
+    <a href="#calendar" data-tab="calendar">Calendar</a>
+    <a href="#habits" data-tab="habits">Habits</a>
+    <a href="#reading" data-tab="reading">Reading</a>
+    <a href="#budget" data-tab="budget">Budget</a>
+    <a href="#garden" data-tab="garden">Garden</a>
+  </nav>
+  <div class="top-right">
+    <span class="pill" id="statePill">Not started</span>
+    <button class="btn ghost icon" id="themeBtn" type="button" aria-label="Switch to dark theme" title="Switch theme">
+      <svg id="icoMoon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      <svg id="icoSun" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3 7 7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <button class="btn ghost" id="menuBtn" aria-haspopup="true" aria-expanded="false">Reset</button>
+    <div class="menu" id="menu" hidden>
+      <button class="menu-item" id="eraseBtn">Erase this day's plan</button>
+      <button class="menu-item danger" id="freshBtn">Start fresh (forget the plan history)</button>
+      <p class="menu-note">Habits, reading, budget and the garden are kept.</p>
+    </div>
+  </div>
+</header>
+
+<!-- ======================================================= TODAY -->
+<nav class="siderail" id="siderail" aria-label="Sections">
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2H9v5.2H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span>Home</span></a>
+  <a href="#today" data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.6" cy="6" r="1.3"/><circle cx="4.6" cy="12" r="1.3"/><circle cx="4.6" cy="18" r="1.3"/></svg><span>Timeline</span></a>
+  <a href="#calendar" data-tab="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Calendar</span></a>
+  <a href="#habits" data-tab="habits"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m8.2 12.4 2.6 2.6 5-5.4"/></svg><span>Habits</span></a>
+  <a href="#reading" data-tab="reading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5ZM12 6.5v13"/></svg><span>Reading</span></a>
+  <a href="#budget" data-tab="budget"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H18v3M4 8.5V17a2 2 0 0 0 2 2h12.5a1 1 0 0 0 1-1V9.5a.5.5 0 0 0-.5-.5H6.5A2.5 2.5 0 0 1 4 8.5Z"/><circle cx="16" cy="14" r="1.2"/></svg><span>Budget</span></a>
+  <a href="#garden" data-tab="garden"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5V11M12 13c-4.4.3-6.600-1.900-6.800-5.600 4-.2 6.700 1.600 6.800 5.600ZM12 10.500c.1-3.500 2.400-5.500 6.500-5.300.2 3.600-2.100 5.600-6.500 5.300Z"/></svg><span>Garden</span></a>
+</nav>
+
+<!-- ======================================================= HOME -->
+<main class="screen home" id="screen-home" data-screen="home">
+  <div class="home-top">
+    <div class="home-head">
+      <svg class="sprig" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 60V22" /><path d="M32 40c-10 .5-15-4.500-15.500-13 9-.5 15 3.500 15.500 13Z"/><path d="M32 30c.4-9.500 6-14.500 16-14 .4 9.500-5.500 14.500-16 14Z"/><path d="M32 50c8 .3 12.500-3.500 13-10.500-7.500-.3-12.500 3-13 10.500Z"/></svg>
+      <div>
+        <p class="kicker" id="homeKicker">Your day</p>
+        <h1 class="home-title" id="homeTitle"><em>Sunday</em> 20 December</h1>
+        <p class="home-sub" id="homeSub"></p>
+      </div>
+    </div>
+    <div class="weekstrip" id="weekStrip" role="list" aria-label="This week"></div>
+  </div>
+
+  <div class="home-main">
+    <section class="agenda" aria-labelledby="agendaTitle">
+      <div class="agenda-head">
+        <h2 id="agendaTitle">Agenda</h2>
+        <span class="count" id="agendaCount"></span>
+        <span class="spacer"></span>
+        <button class="btn small" id="homePlan" type="button">Plan my day</button>
+        <a class="btn small ghost" href="#today">Edit timeline</a>
+      </div>
+      <div class="focus" id="focusCard">
+        <div class="focus-body">
+          <p class="kicker" id="focusKicker">Next focus session</p>
+          <h3 id="focusTitle">Nothing planned yet</h3>
+          <p class="focus-meta" id="focusMeta"></p>
+        </div>
+        <div class="focus-clock" id="focusClock">--:--</div>
+        <div class="focus-actions">
+          <button class="btn rust big" id="homeStart" type="button">
+            <svg id="hPlay" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 2.800v12.400a.8.8 0 0 0 1.200.7l10-6.200a.8.8 0 0 0 0-1.400l-10-6.200a.8.8 0 0 0-1.200.7z" fill="currentColor"/></svg>
+            <svg id="hPause" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" hidden><rect x="3.500" y="2.500" width="3.800" height="13" rx="1" fill="currentColor"/><rect x="10.700" y="2.500" width="3.800" height="13" rx="1" fill="currentColor"/></svg>
+            <span id="homeStartText">Start focus</span>
+          </button>
+        </div>
+        <div class="focus-rail"><i id="focusFill"></i></div>
+      </div>
+      <ol class="blocks" id="blockList"></ol>
+    </section>
+
+    <section class="gardencard" aria-labelledby="gardenTitle">
+      <div class="gc-head">
+        <h2 id="gardenTitle">Your garden</h2>
+        <span class="chip-s" id="homeGardenToday"></span>
+        <a class="link" href="#garden">Open</a>
+      </div>
+      <div class="gc-art" id="homeGarden"></div>
+      <div class="gain" id="gain" aria-hidden="true"></div>
+      <div class="gc-foot">
+        <div class="bar"><i id="gcFill"></i></div>
+        <p id="gcText"></p>
+      </div>
+    </section>
+  </div>
+
+  <div class="home-widgets">
+    <section class="widget" aria-labelledby="wHabits">
+      <div class="w-head"><h2 id="wHabits">Habits</h2><span class="count" id="wHabitCount"></span><a class="link" href="#habits">All habits</a></div>
+      <ul class="checklist compact" id="homeHabits"></ul>
+    </section>
+    <section class="widget" aria-labelledby="wReading">
+      <div class="w-head"><h2 id="wReading">Reading</h2><a class="link" href="#reading">Library</a></div>
+      <div id="homeReading"></div>
+    </section>
+    <section class="widget" aria-labelledby="wSpend">
+      <div class="w-head"><h2 id="wSpend">Spending</h2><span class="count" id="wSpendMonth"></span><a class="link" href="#budget">Budget</a></div>
+      <div class="spend-total"><strong id="spendTotal">$0.00</strong><span id="spendSub">spent this month</span></div>
+      <form class="quick-expense" id="quickExpense" autocomplete="off">
+        <label class="sr" for="qeAmount">Amount</label>
+        <input type="text" id="qeAmount" inputmode="decimal" placeholder="$ 0.00" aria-label="Expense amount">
+        <label class="sr" for="qeCat">Category</label>
+        <select id="qeCat" aria-label="Expense category"></select>
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <p class="form-msg" id="qeMsg" role="alert"></p>
+    </section>
+  </div>
+</main>
+
+<main class="screen today-grid" id="screen-today" data-screen="today">
+  <section class="now" id="now" aria-label="Current focus block">
+    <div class="now-main">
+      <div class="now-label" id="nowLabel">Nothing running</div>
+      <div class="now-title" id="nowTitle">Write your plan to begin</div>
+      <div class="now-next" id="nowNext"></div>
+    </div>
+    <div class="now-clock" id="nowClock" aria-live="off">--:--</div>
+    <div class="now-controls">
+      <button class="btn primary big" id="toggleBtn">
+        <svg id="icoPause" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="3.5" y="2.5" width="3.8" height="13" rx="1" fill="currentColor"/><rect x="10.7" y="2.5" width="3.8" height="13" rx="1" fill="currentColor"/></svg>
+        <svg id="icoPlay" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" hidden><path d="M4.5 2.8v12.4a.8.8 0 0 0 1.2.7l10-6.2a.8.8 0 0 0 0-1.4l-10-6.2a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>
+        <span id="toggleText">Start</span>
+      </button>
+      <button class="btn" id="extendBtn" title="Give this task five more minutes">+5 min</button>
+      <button class="btn" id="skipBtn" title="Finish this task now">Skip</button>
+      <button class="btn" id="unfinBtn" title="Move this chapter to tomorrow's list">Not finished</button>
+      <span class="spacer"></span>
+      <button class="chip" id="watchBtn" type="button" title="Screen watcher and activity">
+        <span class="dot"></span><span id="watch" class="watch">Watcher off</span>
+      </button>
+    </div>
+    <div class="now-rail"><div id="nowFill"></div></div>
+  </section>
+
+  <section class="tlwrap" aria-label="Timeline">
+    <div class="tl-head">
+      <div class="dayswitch" role="group" aria-label="Choose a day">
+        <button class="btn small ghost icon-s" id="dayPrev" aria-label="Previous day">&lsaquo;</button>
+        <h2 id="tlTitle">Timeline</h2>
+        <button class="btn small ghost icon-s" id="dayNext" aria-label="Next day">&rsaquo;</button>
+      </div>
+      <button class="btn small" id="dayToday">Today</button>
+      <button class="btn small" id="dayTomorrow">Tomorrow</button>
+      <label class="datepick"><span class="sr">Go to a date</span><input type="date" id="dayPick" aria-label="Go to a date"></label>
+      <span class="tl-hint" id="tlHint">Drag a block to move it. Drag its bottom edge to change its length.</span>
+      <button class="btn small" id="carryOverBtn" title="Move the chapters and work blocks that have not started to the next day">Move unstarted work to tomorrow</button>
+      <button class="btn small" id="addBtn">Add task</button>
+    </div>
+    <div class="tl-scroll" id="tlScroll">
+      <div class="tl" id="tl"></div>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="Habits, reading and garden">
+    <section class="card habits-card">
+      <div class="card-head"><h2>Habits</h2><span class="count" id="habitCount"></span><a class="link" href="#habits">Manage</a></div>
+      <ul class="checklist" id="todayHabits"></ul>
+    </section>
+    <section class="card reading-card" id="todayReading">
+      <div class="card-head"><h2>Reading</h2><a class="link" href="#reading">Library</a></div>
+      <div id="todayReadingBody"></div>
+    </section>
+    <a class="card garden-card" href="#garden" aria-label="Open the garden">
+      <div class="card-head"><h2>Garden</h2><span class="count" id="gardenToday"></span></div>
+      <div class="garden-mini" id="gardenMini"></div>
+    </a>
+  </aside>
+
+  <section class="composer" aria-labelledby="composerTitle">
+    <h1 id="composerTitle">What is the plan for today?</h1>
+    <p class="hint" id="hint">Write it the way you would say it.</p>
+    <label class="sr" for="planText">Plan text</label>
+    <textarea id="planText" rows="5" spellcheck="true" placeholder="Example: math 1-2 from now till 5 pm. Gym 5-6 pm. 7:30-10 pm project."></textarea>
+    <div class="actions">
+      <button class="btn primary" id="planBtn" disabled>Start my day</button>
+      <span class="status-line" id="planMsg"></span>
+    </div>
+    <div class="review" id="review" hidden></div>
+    <div class="read" id="read" hidden>
+      <h2>How I read your text</h2>
+      <ul id="readList"></ul>
+    </div>
+    <div class="warn" id="notes" hidden></div>
+    <div class="carry" id="carry" hidden>
+      <span id="carryText"></span>
+      <button class="btn small" id="carryAdd">Add to today</button>
+      <button class="btn small ghost" id="carryForget">Forget</button>
+    </div>
+    <div class="pace" id="pace"></div>
+  </section>
+</main>
+
+<!-- ===================================================== CALENDAR -->
+<main class="screen page" id="screen-calendar" data-screen="calendar" hidden>
+  <div class="page-head">
+    <h1>Calendar</h1>
+    <div class="page-tools">
+      <button class="btn small ghost" id="calPrev" aria-label="Previous week">&lsaquo; Week</button>
+      <strong id="calRange" class="range"></strong>
+      <button class="btn small ghost" id="calNext" aria-label="Next week">Week &rsaquo;</button>
+      <button class="btn small" id="calToday">This week</button>
+      <label class="datepick"><span class="sr">Jump to a week</span><input type="date" id="calPick" aria-label="Jump to the week of"></label>
+    </div>
+  </div>
+  <p class="page-sub">Click a day to open its plan. The timeline on Today is where you edit blocks.</p>
+  <div class="week" id="weekGrid"></div>
+</main>
+
+<!-- ======================================================= HABITS -->
+<main class="screen page" id="screen-habits" data-screen="habits" hidden>
+  <div class="page-head">
+    <h1>Habits</h1>
+    <div class="page-tools"><span id="habitWeekSum" class="range"></span><button class="btn primary" id="habitNew">New habit</button></div>
+  </div>
+  <p class="page-sub">Tick today's habits here or on Today. Each tick grows the garden once, and un-ticking takes it back.</p>
+  <div id="habitList" class="habit-list"></div>
+  <details class="archived" id="habitArchivedBox" hidden>
+    <summary>Archived habits <span id="archCount"></span></summary>
+    <div id="habitArchived" class="habit-list"></div>
+  </details>
+</main>
+
+<!-- ======================================================= READING -->
+<main class="screen page" id="screen-reading" data-screen="reading" hidden>
+  <div class="page-head">
+    <h1>Reading</h1>
+    <div class="page-tools"><button class="btn primary" id="bookNew">Add a book</button></div>
+  </div>
+  <p class="page-sub">A simple list for books and papers. Course chapters stay in the planner's own chapter tracker.</p>
+  <div id="bookList" class="book-list"></div>
+</main>
+
+<!-- ======================================================== BUDGET -->
+<main class="screen page" id="screen-budget" data-screen="budget" hidden>
+  <div class="page-head">
+    <h1>Budget</h1>
+    <div class="page-tools">
+      <button class="btn small ghost" id="moPrev" aria-label="Previous month">&lsaquo;</button>
+      <strong id="moLabel" class="range"></strong>
+      <button class="btn small ghost" id="moNext" aria-label="Next month">&rsaquo;</button>
+      <button class="btn small" id="moNow">This month</button>
+    </div>
+  </div>
+  <div class="budget-grid">
+    <section class="card">
+      <h2 id="entryTitle">Add an entry</h2>
+      <form id="entryForm" class="form" autocomplete="off">
+        <div class="seg" role="radiogroup" aria-label="Type">
+          <label><input type="radio" name="etype" value="expense" checked><span>Expense</span></label>
+          <label><input type="radio" name="etype" value="income"><span>Income</span></label>
+        </div>
+        <label>Date<input type="date" id="eDate" required></label>
+        <label>Amount<input type="text" id="eAmount" inputmode="decimal" placeholder="0.00" required></label>
+        <label>Category<input type="text" id="eCat" list="catList" maxlength="30" placeholder="Food" required></label>
+        <datalist id="catList"></datalist>
+        <label>Note (optional)<input type="text" id="eNote" maxlength="120"></label>
+        <div class="row end">
+          <button type="button" class="btn ghost" id="eCancel" hidden>Cancel edit</button>
+          <button type="submit" class="btn primary" id="eSave">Add entry</button>
+        </div>
+        <p class="form-msg" id="eMsg" role="alert"></p>
+      </form>
+    </section>
+    <section class="card">
+      <h2>This month</h2>
+      <dl class="totals" id="totals"></dl>
+      <h3>Spending by category</h3>
+      <div id="breakdown" class="bars"></div>
+    </section>
+    <section class="card entries">
+      <h2>Entries</h2>
+      <ul id="entryList" class="entry-list"></ul>
+    </section>
+  </div>
+</main>
+
+<!-- ======================================================= GARDEN -->
+<main class="screen page" id="screen-garden" data-screen="garden" hidden>
+  <div class="page-head"><h1>Garden</h1><div class="page-tools"><span class="range" id="gardenPlot"></span></div></div>
+  <p class="page-sub">It grows from real progress: a focus block you actually ran, and a scheduled habit you ticked. Each counts once.</p>
+  <div class="garden-big">
+    <div class="garden-view" id="gardenBig"></div>
+    <aside class="card garden-facts">
+      <h2>Growth</h2>
+      <dl class="totals" id="gardenFacts"></dl>
+      <h3>Latest</h3>
+      <ul class="recent" id="gardenRecent"></ul>
+    </aside>
+  </div>
+</main>
+
+<!-- ============================================ shared pieces -->
+<div class="popover" id="pop" role="dialog" aria-label="Edit task" hidden>
+  <form id="popForm">
+    <label>Task<input id="popTitle" type="text" maxlength="80" required></label>
+    <label>Day<input id="popDay" type="date"></label>
+    <div class="row">
+      <label>Starts<input id="popStart" type="time" step="300"></label>
+      <label>Minutes<input id="popMin" type="number" min="5" max="600" step="5" value="30"></label>
+    </div>
+    <fieldset class="kinds" id="popKinds"><legend class="sr">Kind</legend></fieldset>
+    <div class="row end">
+      <button type="button" class="btn small danger-t" id="popDelete">Delete</button>
+      <button type="button" class="btn small ghost" id="popCancel">Cancel</button>
+      <button type="submit" class="btn small primary" id="popSave">Save</button>
+    </div>
+  </form>
+</div>
+
+<dialog id="habitDlg">
+  <form method="dialog" id="habitForm" class="form">
+    <h2 id="habitDlgTitle">New habit</h2>
+    <label>Name<input type="text" id="hName" maxlength="40" required></label>
+    <fieldset class="daypick"><legend>Repeats on</legend><div id="hDays"></div></fieldset>
+    <p class="form-msg" id="hMsg" role="alert"></p>
+    <div class="row end"><button value="cancel" class="btn ghost" formnovalidate>Cancel</button><button value="save" class="btn primary" id="hSave">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="bookDlg">
+  <form method="dialog" id="bookForm" class="form">
+    <h2 id="bookDlgTitle">Add a book</h2>
+    <label>Title<input type="text" id="bTitle" maxlength="120" required></label>
+    <div class="row">
+      <label>Track in<select id="bKind"><option value="pages">Pages</option><option value="chapters">Chapters</option></select></label>
+      <label>Total <small>(optional)</small><input type="number" id="bTotal" min="1" max="100000"></label>
+    </div>
+    <div class="row">
+      <label>Done so far<input type="number" id="bProgress" min="0" max="100000" value="0"></label>
+      <label>Status<select id="bStatus"><option value="reading">Reading</option><option value="want">Up next</option><option value="done">Finished</option></select></label>
+    </div>
+    <p class="form-msg" id="bMsg" role="alert"></p>
+    <div class="row end"><button value="cancel" class="btn ghost" formnovalidate>Cancel</button><button value="save" class="btn primary">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="watchDlg">
+  <div class="form">
+    <h2>Screen watcher</h2>
+    <div class="watch-line" id="watchLong">Off until you start</div>
+    <p class="small">Looks at the window in front of you every few seconds, only while a study, work or revise task is running.</p>
+    <h3>Today so far</h3>
+    <dl class="stats" id="stats"></dl>
+    <h3>Activity</h3>
+    <ol id="feed" class="feed"></ol>
+    <div class="row end"><form method="dialog"><button class="btn primary">Close</button></form></div>
+  </div>
+</dialog>
+
+<dialog id="confirm"><form method="dialog"><p id="confirmText"></p><div class="row end"><button value="no" class="btn ghost">Cancel</button><button value="yes" class="btn primary" id="confirmYes">Yes</button></div></form></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/app.js"></script>
+<script src="/modules.js"></script>
+<script src="/home.js"></script>
+</body>
+</html>
