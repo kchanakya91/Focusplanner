@@ -1,7 +1,7 @@
 FOCUS PLANNER
 =============
 What it does
-- Every time it starts (and at login, after install.bat) it opens the planner screen and asks what you want to do today.
+- Every time it starts it opens the planner screen and asks what you want to do today.
 - You type your day in your own words. It turns the text into a timeline of tasks with times.
 - The timeline is editable: drag a block to move it, drag its bottom edge to change its length, click it to rename,
   change its kind or delete it, or press "Add task". Tasks it lands on slide later; gaps become "Free time".
@@ -39,20 +39,17 @@ carry-over, corner timer, screen watcher) works as before.
              nothing. One plot is 48 growth; a full plot starts the next one.
 Theme: the moon / sun button switches between warm paper with sage and rust (light) and deep ink blue (dark). It is remembered.
 Your old data is untouched. The new modules save to life.json in the same data folder (state.json, config.json
-and the logs are not changed by them). "Start fresh" / Reset Focus Planner.bat does not erase life.json.
+and the logs are not changed by them). "Start fresh" (Reset menu in the app) does not erase life.json.
 The planner screen no longer loads Google Fonts, so it makes no outside requests at all.
 
 Testing safely
-  "Test Focus Planner (safe copy).bat"   or   py -3 dev_server.py [--demo] [--data-dir FOLDER]
+  py -3 dev_server.py [--demo] [--data-dir FOLDER]
   starts a separate copy on http://127.0.0.1:48730/ with temporary data, no corner window and NO screen watcher.
   It refuses to use the real data folder. Your running app and your data are not affected.
   Automated tests (temporary data only):   py -3 -m unittest discover -s tests -v
 
-Install / run (Windows, Python 3 needed)
-1. Double-click install.bat once. It starts Focus Planner at every login.
-2. "Run Focus Planner.bat" closes any old copy and starts a fresh one.
-3. "Reset Focus Planner.bat" erases the saved plan, left-over chapters, finished counts and logs, then starts.
-4. uninstall.bat removes the login shortcut.
+Install / run from source (Windows, Python 3 needed) - or use the installer from the GitHub Releases page
+Run:  py -3 focus_planner.py   (add --restart to close an old copy first, --fresh to also erase saved data)
 
 Files
   focus_planner.py   corner timer, starts everything
