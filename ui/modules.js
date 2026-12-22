@@ -12,6 +12,7 @@ let month = null;           // budget month (YYYY-MM), null = this month
 let calStart = null;        // Monday of the calendar week on screen
 let editHabit = null, editBook = null, editEntry = null;
 let pickedBook = null;
+try { pickedBook = localStorage.getItem("fp.readPick"); } catch {}
 let busy = false;
 let themeSynced = false;
 let renders = 0;
@@ -68,10 +69,10 @@ function route() {
   TAB = t; document.documentElement.dataset.tab = t;
   document.querySelectorAll(".screen").forEach((s) => { s.hidden = s.dataset.screen !== t; });
   document.querySelectorAll("a[data-tab]").forEach((a) => { if (a.dataset.tab === t) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  closePop(); window.scrollTo(0, 0);
+ window.scrollTo(0, 0);
   if (t === "today") onShowToday();
   else if (t === "home") { if (window.homeEnter) window.homeEnter(); }
-  else if (t === "calendar") loadWeek();
+  else if (t === "calendar") { if (viewDate) calStart = mondayOf(viewDate); loadWeek(); }
   else if (t !== "garden") loadFull();
   renderPages();
 }
@@ -81,8 +82,8 @@ window.addEventListener("hashchange", route);
 window.onRender = function (force) {
   if (!S) return;
   if (!themeSynced && S.life.prefs.theme) { themeSynced = true; if (S.life.prefs.theme !== theme()) applyTheme(S.life.prefs.theme); }
-  renderToday();
-  if (TAB === "calendar" && !WEEK) loadWeek();                                   // opened straight onto a page: fetch it now
+
+  if (TAB === "calendar" && !WEEK) loadWeek();
   else if (["habits", "reading", "budget"].includes(TAB) && !FULL) loadFull();
   if (TAB === "garden") renderGarden();
   renders++;
@@ -176,49 +177,6 @@ function gardenSVG(G, key, tall) {
 }
 
 // ------------------------------------------------------------ TODAY side cards
-let todaySig = "";
-function renderToday() {
-  const L = S.life;
-  const sig = JSON.stringify([L.habits, L.habitCount, L.reading, L.garden.steps, pickedBook, theme()]);
-  if (sig === todaySig) return;
-  todaySig = sig;
-  // habits
-  const ul = clear($("todayHabits"));
-  $("habitCount").textContent = L.habits.length ? L.habitsDone + " of " + L.habits.length + " done" : "";
-  if (!L.habits.length) {
-    const li = el("li", "empty-note");
-    li.append(L.habitCount ? "Nothing is planned for today." : "No habits yet. Start with one small thing you do on most days.");
-    if (!L.habitCount) { const b = el("button", "btn small", "Add a habit"); b.onclick = () => { goTab("habits"); setTimeout(() => openHabit(null), 50); }; li.append(document.createElement("br"), b); }
-    ul.append(li);
-  }
-  L.habits.forEach((h) => {
-    const li = el("li", h.done ? "done" : ""), b = el("button", "tick");
-    b.type = "button"; b.setAttribute("role", "checkbox"); b.setAttribute("aria-checked", String(h.done)); b.setAttribute("aria-label", h.name);
-    b.innerHTML = CHECK; b.onclick = () => tickHabit(h.id, !h.done);
-    li.append(b, el("span", "nm", h.name), el("span", "wk", h.weekDone + "/" + h.weekDue));
-    ul.append(li);
-  });
-  // reading
-  const body = clear($("todayReadingBody"));
-  if (!L.reading.length) {
-    const p = el("p", "empty-note", "Nothing in progress."); const b = el("button", "btn small", "Add a book"); b.onclick = () => openBook(null); p.append(document.createElement("br"), b); body.append(p);
-  } else {
-    let cur = L.reading.find((b) => b.id === pickedBook) || L.reading[0];
-    if (L.reading.length > 1) {
-      const sel = el("select", "rd-pick"); sel.setAttribute("aria-label", "Book to update");
-      L.reading.forEach((b) => { const o = el("option", null, b.title); o.value = b.id; if (b.id === cur.id) o.selected = true; sel.append(o); });
-      sel.onchange = () => { pickedBook = sel.value; try { localStorage.setItem("fp.readPick", pickedBook); } catch (e) { /* ignore */ } todaySig = ""; renderToday(); };
-      body.append(sel);
-    }
-    body.append(el("h3", "rd-title", cur.title), bookProgress(cur), stepper(cur));
-  }
-  // garden
-  const G = L.garden;
-  $("gardenToday").textContent = G.today ? "+" + G.today + " today" : (G.steps ? "Nothing new today" : "Plant your first seed");
-  $("gardenMini").innerHTML = gardenSVG(G, "mini");
-}
-try { pickedBook = localStorage.getItem("fp.readPick"); } catch (e) { /* ignore */ }
-
 async function tickHabit(id, done) {
   if (busy) return; busy = true;
   try { await lcall("/api/habit/check", { id, done }); } finally { busy = false; }
@@ -270,10 +228,10 @@ function renderWeek() {
     if (d.isToday) h.append(el("span", "tag", "Today"));
     c.append(h);
     const n = d.tasks.length;
-    c.append(el("div", "wday-sum", n ? (d.focusMin ? Math.floor(d.focusMin / 60) + "h " + (d.focusMin % 60) + "m focus \u00b7 " : "") + n + " block" + (n === 1 ? "" : "s") : ""));
+    c.append(el("div", "wday-sum", n ? summary(d.tasks) : ""));
     d.tasks.forEach((t) => {
       const b = el("div", "wblk k-" + t.kind + (t.focus ? " focus" : "") + " " + t.state);
-      b.append(el("div", "tt", t.title), el("div", "tm", fmtT(t.start) + " \u2013 " + fmtT(t.end)));
+      b.append(el("div", "tt", t.title), el("div", "tm", timeLabel(t)));
       c.append(b);
     });
     if (!n) c.append(el("div", "wday-none", d.isPast ? "Nothing was planned." : "Nothing planned. Click to plan this day."));
@@ -462,10 +420,10 @@ function renderGarden() {
   $("gardenBig").innerHTML = gardenSVG(G, "big");
   $("gardenPlot").textContent = "Plot " + (G.plots + 1) + " \u00b7 " + G.filled + " of " + G.plotSize + " steps";
   const d = clear($("gardenFacts"));
-  [["Grown today", "+" + G.today], ["Total growth", String(G.steps)], ["Focus blocks finished", String(G.focus)], ["Habit ticks counted", String(G.habit)], ["Plots completed", String(G.plots)]]
+  [["Grown today", "+" + G.today], ["Total growth", String(G.steps)], ["Tasks completed", String(G.focus)], ["Habit ticks counted", String(G.habit)], ["Plots completed", String(G.plots)]]
     .forEach(([k, v]) => d.append(el("dt", null, k), el("dd", null, v)));
   const r = clear($("gardenRecent"));
-  if (!G.recent.length) r.append(el("li", null, "Nothing yet. Finish a focus block or tick a habit."));
+  if (!G.recent.length) r.append(el("li", null, "Nothing yet. Complete a task or tick a habit."));
   G.recent.forEach((x) => { const li = el("li"); li.append(el("span", null, x.label + " \u00b7 " + dayName(x.date)), el("span", "plus", "+" + x.w)); r.append(li); });
 }
 

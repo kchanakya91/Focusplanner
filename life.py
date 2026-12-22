@@ -446,7 +446,8 @@ class Life:
 
     def garden(self):
         with self.lock:
-            cr = self.d["credits"]
+            cr = {**self.d["credits"], **getattr(self, "task_credits", {})}
+            cr = dict(sorted(cr.items(), key=lambda pair: pair[1].get("at", pair[1]["date"])))
             steps = sum(c.get("w", 1) for c in cr.values())
             done_plots = (steps - 1) // PLOT if steps > 0 else 0
             filled = steps - done_plots * PLOT
@@ -454,7 +455,7 @@ class Life:
             names = {h["id"]: h["name"] for h in self.d["habits"]}
             recent = []
             for key, c in list(cr.items())[-8:][::-1]:
-                label = "Focus block" if c["type"] == "focus" else "Habit: %s" % names.get(c["ref"], "habit")
+                label = c.get("title", "Focus block") if c["type"] == "focus" else "Habit: %s" % names.get(c["ref"], "habit")
                 recent.append({"type": c["type"], "date": c["date"], "label": label, "w": c.get("w", 1)})
             return {"steps": steps, "filled": filled, "plots": done_plots, "plotSize": PLOT, "slots": SLOTS,
                     "stages": [max(0, min(STAGES, filled - i * STAGES)) for i in range(SLOTS)],

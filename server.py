@@ -77,7 +77,6 @@ def make_handler(engine, on_quit=None, port=PORT, extra=None):
             except Exception as exc:     # never crash the server on a bad request
                 import traceback
                 try:
-                    from engine import save_json  # noqa: F401
                     with open(os.path.join(engine.dir, "error.log"), "a", encoding="utf-8") as fh:
                         fh.write(traceback.format_exc() + "\n")
                 except OSError:
@@ -93,48 +92,11 @@ def make_handler(engine, on_quit=None, port=PORT, extra=None):
 
         def route(self, path, b):
             e = engine
-            if path == "/api/preview":
-                return dict(e.preview(str(b.get("text", "")), date=b.get("date")), ok=True)
-            if path == "/api/plan":
-                return e.set_plan(str(b.get("text", "")), date=b.get("date"))
-            if path == "/api/toggle":
-                return e.toggle()
-            if path == "/api/pause":
-                return e.pause()
-            if path == "/api/resume":
-                return e.unpause() if e.paused else e.begin()
-            if path == "/api/erase":
-                return e.erase_day(b.get("date"))
-            if path == "/api/fresh":
-                e.start_fresh()
-                return True
-            if path == "/api/task/move":
-                return e.move_task(str(b.get("id")), float(b.get("start")), date=b.get("date"))
-            if path == "/api/task/resize":
-                return e.resize_task(str(b.get("id")), float(b.get("end")), date=b.get("date"))
-            if path == "/api/task/add":
-                return e.add_task(str(b.get("title", "")), float(b.get("start", 0)), float(b.get("minutes", 30)),
-                                  str(b.get("kind", "work")), date=b.get("date"))
-            if path == "/api/task/update":
-                return e.update_task(str(b.get("id")), b.get("title"), b.get("kind"), date=b.get("date"))
-            if path == "/api/task/delete":
-                return e.delete_task(str(b.get("id")), date=b.get("date"))
-            if path == "/api/task/send":
-                return e.send_task(str(b.get("id")), str(b.get("to")), b.get("date"), b.get("start"))
-            if path == "/api/carryover":
-                return e.carry_over(b.get("date"), b.get("to"))
-            if path == "/api/extend":
-                return e.extend(int(b.get("minutes", 5)))
-            if path == "/api/skip":
-                return e.skip()
-            if path == "/api/unfinished":
-                return e.unfinished()
-            if path == "/api/allow":
-                e.allow(int(b.get("minutes", 30)))
-                return True
-            if path == "/api/carry/forget":
-                e.forget_carry()
-                return True
+            if path == "/api/task":
+                try:
+                    return e.change(b)
+                except (ValueError, TypeError) as exc:
+                    return {"ok": False, "error": str(exc)}
             L = e.life
             if path == "/api/prefs":
                 return L.set_theme(b.get("theme"))

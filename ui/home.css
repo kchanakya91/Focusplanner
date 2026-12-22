@@ -199,3 +199,21 @@ section.now .btn.primary,.composer .btn.primary{background:var(--rust);border-co
 :root[data-theme="dark"] .wday-h .tag{color:#1A0F0C}
 .totals .big{font:700 20px var(--body)}
 @media (max-width:860px){.now-title{white-space:normal;font-size:20px}}
+
+.taskPage{max-width:780px;margin:24px auto;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:clamp(14px,3vw,36px)}
+.dayNav,.todo,.todo button{display:flex;align-items:center;gap:12px}
+.dayNav{flex-wrap:wrap;margin-bottom:18px;justify-content:space-between}
+.dayNav input{border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:8px}
+.todo{padding:6px 4px;border-bottom:1px solid var(--line2)}
+.todo input{width:20px;height:20px;accent-color:var(--life);cursor:pointer;flex:none}
+.todo button{background:none;border:none;text-align:left;flex:1;min-width:0;justify-content:space-between;cursor:pointer;padding:10px 0;flex-wrap:wrap}
+.todo span{overflow-wrap:anywhere;font-weight:600}
+.todo small{color:var(--muted)}
+.todo input:checked+button span{text-decoration:line-through;color:var(--muted)}
+.todo:hover{background:var(--paper)}
+#taskForm label{min-width:0;flex:1}
+#taskForm input,#taskForm select{width:100%}
+#taskForm [hidden]{display:none}
+#taskError{color:var(--now)}
+.agenda-head{flex-wrap:wrap}
+.wblk.done .tt{text-decoration:line-through}
