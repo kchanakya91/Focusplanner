@@ -1,45 +1,24 @@
-# Focus Planner
+# Focus Planner for Windows
 
-A calm personal planner for Windows. Write your day in plain English and it becomes an editable timeline with a focus timer. It also has a calendar, habits, a reading list, a budget, and a garden that grows from real progress. Everything stays on your PC.
 
-## Install
+Run FocusPlanner.exe from a permanent folder. The portable build is a
+single Windows executable. It needs Microsoft Edge WebView2 Runtime.
+To pin it, right-click FocusPlanner.exe in Explorer and choose Pin to taskbar
+(under Show more options on some Windows versions). Retire any old planner
+shortcut that opens the browser. If you already have an older version running, quit it from
+its corner menu before opening this version. Your existing files stay in
+%APPDATA%\FocusPlanner. Back up that folder before switching versions.
+Do not use an older timer-based release to edit lists with optional times.
 
-1. Open the [Releases](../../releases) page and download **FocusPlanner-Setup.exe**.
-2. Run it and follow the steps. No Python needed.
-3. Start **Focus Planner** from the Start Menu. The planner opens at `http://127.0.0.1:48722/` and a small timer sits in the screen corner.
+Home shows today's tasks. Choose a day in Calendar or Tasks and press Add task.
+Enter a name and date. Both times are optional. Check the box to finish a task.
+Click the name to change its date, time or category, or to delete it.
+An unchecked task stays open on its original day, including past days.
+The garden grows two steps per checked task and one per scheduled habit.
+Older credited blocks keep their original growth.
 
-Prefer no installer? Download `FocusPlanner-portable.zip`, unzip it, and run `FocusPlanner.exe`.
+Closing the window or choosing Quit app stops the local server. There is no countdown, corner window or screen watcher.
 
-The first run starts completely empty. Your data lives in `%APPDATA%\FocusPlanner` and is never sent anywhere. Uninstalling keeps that folder; delete it to remove your data.
+## Development
 
-> Windows may show a "SmartScreen" warning because the installer is not code-signed. Choose **More info, Run anyway**.
-
-## Use
-
-Type your day, for example: `math 1-2 from 9-10:30 am. Gym 5-6 pm. Read 8-9 pm.` Press **Start focus**, drag blocks on the **Timeline** to change them, tick habits, log reading and add expenses from **Home**.
-
-More detail, including the screen watcher and settings, is in [README.txt](README.txt).
-
-## Run from source
-
-Needs Python 3.10+ (standard library only).
-
-```powershell
-py -3 focus_planner.py                 # the real app
-py -3 dev_server.py --demo             # isolated demo copy on port 48730, temporary data, no watcher
-py -3 -m unittest discover -s tests    # tests (temporary data only)
-```
-
-## Build the installer
-
-```powershell
-pip install pyinstaller pillow
-powershell -ExecutionPolicy Bypass -File packaging\build.ps1     # dist\FocusPlanner\FocusPlanner.exe
-iscc packaging\FocusPlanner.iss                                  # dist\FocusPlanner-Setup.exe (needs Inno Setup 6)
-```
-
-Pushing a tag like `v2.0.0` builds both and publishes a GitHub Release.
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+Install pywebview==6.2.1 and run with Python 3.12 using `python focus_planner.py`. Use `python dev_server.py --demo` for temporary sample data at http://127.0.0.1:48730/. Run `python -m unittest discover -s tests` for backend tests. The optional `python tests/browser_smoke.py` uses Playwright and installed Edge with temporary data. Build with PyInstaller and Pillow using `packaging/build.ps1`.

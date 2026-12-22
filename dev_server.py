@@ -103,21 +103,8 @@ def seed_demo(e, clock):
     # today: a full plan, then run the first block to its end
     e.set_plan("Math 1 from 8:30-10 am. Project work 10:30 am-12:15 pm. Gym 12:30-1:30 pm. History 2 from 2-3:30 pm. "
                "Read 4-5 pm. Plan the week 7-7:45 pm.")
-    for _ in range(35):                                  # 8:00 -> 8:35, a few minutes into the first block
-        clock.offset += 60
-        e.tick()
-    for _ in range(70):                                  # -> 9:45
-        clock.offset += 60
-        e.tick()
-    for _ in range(25):                                  # -> 10:10, block one is over and credited
-        clock.offset += 60
-        e.tick()
     e.life.habit_check(ids["Morning stretch"], True)
     e.life.habit_check(ids["Read 20 minutes"], True)
-    e.pause()                                            # leave it paused so "Start focus" is on offer
-    e.unpause()
-    e.running = False
-    e.tick()
     # the next two days, so the week strip shows them
     e.set_plan("Tomorrow: math 2 from 9-10:30 am. Gym 5-6 pm. On wednesday project work 10-12 and history 3 from 2-3:30 pm")
     for title, kind, total, prog, status in [("The Design of Everyday Things", "pages", 368, 142, "reading"),
@@ -161,8 +148,6 @@ def main():
         elif "advance" in b:
             for _ in range(int(b["advance"])):
                 clock.offset += 60
-                e.tick()
-        e.tick()
         return {"ok": True, "now": clock.now().strftime("%Y-%m-%d %H:%M:%S")}
 
     def dev_info(b):
@@ -175,7 +160,6 @@ def main():
     print("  Ctrl+C to stop")
     try:
         while True:
-            e.tick()                  # the timer only; monitor_step (the watcher) is never called here
             time.sleep(0.5)
     except KeyboardInterrupt:
         pass

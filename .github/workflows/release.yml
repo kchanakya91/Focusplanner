@@ -20,7 +20,7 @@ jobs:
         run: python -W ignore -m unittest discover -s tests
       - name: Build the app
         run: |
-          python -m pip install pyinstaller pillow
+          python -m pip install pyinstaller pillow pywebview==6.2.1
           powershell -ExecutionPolicy Bypass -File packaging\build.ps1
       - name: Build the installer
         run: |

@@ -1,4 +1,4 @@
-﻿"""Backend tests for Focus Planner 2.0. Every test uses its own temporary data folder and a fake clock,
+"""Backend tests for Focus Planner 2.0. Every test uses its own temporary data folder and a fake clock,
 so your real %APPDATA%\\FocusPlanner (schedule, logs, settings) is never read or written.
 
 Run:  py -3 -m unittest discover -s tests -v
@@ -51,13 +51,6 @@ class Clock:
 def make(tmp, clock=None):
     clock = clock or Clock()
     return Engine(tmp, dev_server.QuietIO(), clock), clock
-
-
-def run(e, clock, minutes):
-    """Run the timer forward the way a real session does: a tick every minute."""
-    for _ in range(minutes):
-        clock.t += dt.timedelta(minutes=1)
-        e.tick()
 
 
 class Base(unittest.TestCase):
@@ -137,60 +130,17 @@ class GardenTests(Base):
         e.life.habit_archive(hid)
         self.assertEqual(e.life.garden()["steps"], 1)
 
-    def _day_with_block(self, e, c):
-        c.at("09:00")
-        e.set_plan("study math 9-10 am")
-        return [t for t in e.tasks() if t["kind"] == "study"][0]
-
-    def test_focus_block_credit_once_across_restarts(self):
+    def test_manual_progress_survives_restart_and_undo(self):
         e, c = make(self.tmp)
-        c.at("09:00")
-        self.assertTrue(e.set_plan("project work 9-10 am")["ok"])
-        e.tick()
-        run(e, c, 61)                                             # the whole hour with the timer on
-        self.assertEqual(e.life.garden()["focus"], 1)
+        data = dict(date=e.today(), action="add", title="Read")
+        tid = e.change(data)["id"]
+        check = dict(data, action="check", id=tid, done=True)
+        e.change(check)
+        e.change(check)
+        e, _ = make(self.tmp, c)
         self.assertEqual(e.life.garden()["steps"], 2)
-        run(e, c, 5)
-        e.save()
-        e2, _ = make(self.tmp, c)
-        run(e2, c, 3)
-        e2.begin()
-        run(e2, c, 3)
-        self.assertEqual(e2.life.garden()["steps"], 2)            # still one credit
-
-    def test_block_not_run_or_barely_run_gets_no_credit(self):
-        e, c = make(self.tmp)
-        c.at("08:30")
-        e.set_plan("project work 9-10 am")                        # started, but never ticked inside the block
-        c.at("10:05")
-        e.tick()
-        self.assertEqual(e.life.garden()["focus"], 0)
-        e, c = make(tempfile.mkdtemp(prefix="fp_test_"))
-        self.addCleanup(shutil.rmtree, e.dir, True)
-        c.at("09:00")
-        e.set_plan("project work 9-10 am")
-        e.tick()
-        run(e, c, 10)                                             # 10 of 60 minutes
-        e.skip()                                                  # skipping early is not completing
-        run(e, c, 55)
-        self.assertEqual(e.life.garden()["focus"], 0)
-
-    def test_paused_time_is_not_focus_time(self):
-        e, c = make(self.tmp)
-        c.at("09:00")
-        e.set_plan("project work 9-10 am")
-        e.tick()
-        run(e, c, 10)
-        e.pause()
-        c.t += dt.timedelta(minutes=30)                           # away for half an hour
-        e.tick()
-        e.unpause()                                               # the rest of the day slides 30 min later
-        task = [t for t in e.tasks() if t["kind"] == "work"][0]
-        self.assertEqual((task["start"], task["end"]), (540, 630))
-        run(e, c, 25)
-        self.assertEqual(e.life.garden()["focus"], 0)             # the block is still running
-        run(e, c, 40)
-        self.assertEqual(e.life.garden()["focus"], 1)
+        e.change(dict(check, done=False))
+        self.assertEqual(e.life.garden()["steps"], 0)
 
     def test_garden_stages_and_plot_rollover(self):
         e, c = make(self.tmp)
@@ -283,36 +233,26 @@ class BudgetTests(Base):
 
 
 class PlannerTests(Base):
-    def test_plain_english_plan_and_timeline_edits(self):
+    def test_time_and_midnight_do_not_complete_or_move_tasks(self):
         e, c = make(self.tmp)
-        c.at("08:00")
-        r = e.set_plan("math 1-2 from 9 am to 1 pm. Gym 5-6 pm. 7:30-10 pm project.")
-        self.assertTrue(r["ok"])
-        kinds = [(t["title"], t["kind"]) for t in e.tasks() if t["kind"] != "free"]
-        self.assertIn(("Math chapter 1", "study"), kinds)
-        self.assertIn(("Gym", "gym"), kinds)
-        project = [t for t in e.tasks() if t["title"] == "Project"][0]
-        self.assertEqual(project["end"], 22 * 60)                        # (a dinner slot is added at the start of the evening window)
-        self.assertTrue(e.move_task(project["id"], 20 * 60)["ok"])      # drag
-        self.assertEqual(project["start"], 20 * 60)
-        self.assertTrue(e.resize_task(project["id"], 22 * 60 + 30)["ok"])    # drag its bottom edge
-        self.assertEqual(project["end"], 22 * 60 + 30)
-        gym = [t for t in e.tasks() if t["kind"] == "gym"][0]
-        self.assertTrue(e.move_task(gym["id"], 19 * 60 + 30)["ok"])     # landing on a task slides it later
-        self.assertGreaterEqual(project["start"], gym["end"])
+        day = e.today()
+        task = dict(date=day, title="Pay bills", action="add", start=420, end=480)
+        tid = e.change(task)["id"]
+        c.t += dt.timedelta(days=120)
+        e, _ = make(self.tmp, c)
+        self.assertFalse(e.snapshot(day)["tasks"][0]["done"])
+        self.assertEqual(e.life.garden()["steps"], 0)
+        e.change(dict(task, action="edit", id=tid, to=e.today(), start=None, end=None))
+        self.assertFalse(e.snapshot(day)["tasks"])
+        self.assertIsNone(e.snapshot()["tasks"][0]["start"])
+        e.change(dict(action="delete", date=e.today(), id=tid))
+        self.assertFalse(e.tasks())
 
-    def test_pause_resume_slides_the_rest_of_the_day(self):
-        e, c = make(self.tmp)
-        c.at("09:00")
-        e.set_plan("project 9-10 am. Gym 10-11 am")
-        e.tick()
-        c.at("09:20"); e.tick()
-        self.assertTrue(e.pause())
-        c.at("09:50"); e.tick()
-        self.assertTrue(e.unpause())
-        w = [t for t in e.tasks() if t["kind"] == "work"][0]
-        g = [t for t in e.tasks() if t["kind"] == "gym"][0]
-        self.assertEqual((w["start"], w["end"], g["start"]), (540, 630, 630))
+    def test_invalid_times_do_not_mutate(self):
+        e, _ = make(self.tmp)
+        with self.assertRaises(ValueError):
+            e.change(dict(action="add", date=e.today(), title="Walk", start=600, end=400))
+        self.assertFalse(e.tasks())
 
     def test_calendar_reads_the_same_schedule_as_the_timeline(self):
         e, c = make(self.tmp)
@@ -326,7 +266,7 @@ class PlannerTests(Base):
         self.assertEqual([t["title"] for t in tue["tasks"]], [t["title"] for t in e.snapshot("2026-12-22")["tasks"] if t["kind"] != "free"])
         self.assertEqual([t["start"] for t in tue["tasks"]], [17 * 60, 19 * 60])
         gid = tue["tasks"][0]["id"]
-        e.move_task(gid, 18 * 60, date="2026-12-22")                     # edit in the timeline...
+        e.change(dict(action="edit", id=gid, date="2026-12-22", title="Gym", start=1080))                     # edit in the timeline...
         self.assertEqual(e.week("2026-12-24")["days"][1]["tasks"][0]["start"], 18 * 60)   # ...calendar follows
         nxt = e.week("2026-12-28")
         self.assertEqual(nxt["start"], "2026-12-28")
@@ -359,16 +299,6 @@ class PlannerTests(Base):
         s = e.snapshot()
         self.assertEqual((s["life"]["habits"], s["life"]["reading"], s["life"]["garden"]["steps"]), ([], [], 0))
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "life.json")))   # nothing is written until you save something
-
-    def test_start_fresh_keeps_new_module_data(self):
-        e, c = make(self.tmp)
-        e.life.habit_add("Walk", None)
-        e.life.budget_add("2026-12-03", "expense", "4.20", "Food")
-        e.start_fresh()
-        e2, _ = make(self.tmp, c)
-        self.assertEqual(len(e2.life.full()["habits"]["active"]), 1)
-        self.assertEqual(e2.life.full("2026-12")["budget"]["expenseCents"], 420)
-
 
 class ServerTests(Base):
     def setUp(self):
