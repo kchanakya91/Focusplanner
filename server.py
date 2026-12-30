@@ -4,13 +4,14 @@ Safety: every request must carry the right Host header (blocks DNS rebinding) an
 must come with the header X-FP: 1 (a web page on another site cannot send that without permission).
 """
 import os
+from pathlib import Path
 import json
 import threading
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 PORT = 48722
 UI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui")
-TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+TYPES = {".png":"image/png", ".webmanifest":"application/manifest+json", ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".js": "application/javascript; charset=utf-8", ".svg": "image/svg+xml", ".ico": "image/x-icon"}
 
 
@@ -44,6 +45,17 @@ def make_handler(engine, on_quit=None, port=PORT, extra=None):
             if not self._host_ok():
                 return self._send(403, {"error": "bad host"})
             path, _, query = self.path.partition("?")
+            if path == "/device.js":
+                # Only the static edition loads the on-device storage adapter.
+                return self._send(200, "// Desktop API", "application/javascript")
+            if path == "/api/workspace":
+                try:
+                    with engine.lock:
+                        f = Path(engine.dir) / 'projects-v1.json'
+                        data = json.loads(f.read_text(encoding='utf8')) if f.exists() else {}
+                    return self._send(200,data)
+                except (OSError, ValueError):
+                    return self._send(500, {"error":"Read failed. Check projects-v1.json and previous copy."})
             if path == "/api/state":
                 from urllib.parse import parse_qs
                 return self._send(200, engine.snapshot((parse_qs(query).get("date") or [None])[0]))
@@ -69,9 +81,30 @@ def make_handler(engine, on_quit=None, port=PORT, extra=None):
                 return self._send(403, {"error": "forbidden"})
             try:
                 n = int(self.headers.get("Content-Length") or 0)
+                if not 0 <= n <= 12000000:
+                    self.close_connection = True
+                    return self._send(413, {"error":"Export older history before continuing."})
                 body = json.loads(self.rfile.read(n) or b"{}") if n else {}
             except (ValueError, OSError):
                 return self._send(400, {"error": "bad json"})
+            if self.path == "/api/workspace":
+                try:
+                    if not isinstance(body,dict) or body.get("version")!=1 or not isinstance(body.get("projects"),list):
+                        return self._send(400,{"error":"Invalid project data"})
+                    with engine.lock:
+                        f = Path(engine.dir) / 'projects-v1.json'
+                        prior = f.read_bytes() if f.exists() else b'{}'
+                        if json.loads(prior).get('rev',0)+1 != body.get('rev'):
+                            return self._send(409,{"error":"Newer changes exist. Reload before editing."})
+                        tmp=f.with_suffix('.tmp')
+                        if f.exists():
+                            tmp.write_bytes(prior)
+                            os.replace(tmp,f.with_suffix('.previous.json'))
+                        tmp.write_text(json.dumps(body,ensure_ascii=False), encoding="utf8")
+                        os.replace(tmp,f)
+                    return self._send(200,{"ok":True})
+                except (OSError,ValueError):
+                    return self._send(500,{"error":"Project save failed. Check disk and backup."})
             try:
                 res = self.route(self.path.split("?")[0], body)
             except Exception as exc:     # never crash the server on a bad request
@@ -94,7 +127,13 @@ def make_handler(engine, on_quit=None, port=PORT, extra=None):
             e = engine
             if path == "/api/task":
                 try:
-                    return e.change(b)
+                    with e.lock:
+                        if b.get("checkOverlap") and b.get("action")=="add":
+                            for t in e.tasks(b["date"]):
+                                start=t.get("start")
+                                if start is not None and start < b["end"] and (t.get("end") or start+1) > b["start"]:
+                                    return {"ok":False,"error":"Calendar block overlaps another task."}
+                        return e.change(b)
                 except (ValueError, TypeError) as exc:
                     return {"ok": False, "error": str(exc)}
             L = e.life
@@ -140,3 +179,4 @@ def start_server(engine, on_quit=None, port=PORT, extra=None):
     th = threading.Thread(target=srv.serve_forever, daemon=True)
     th.start()
     return srv
+

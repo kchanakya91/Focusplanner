@@ -13,9 +13,14 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/app.css">
-<link rel="stylesheet" href="/home.css">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./home.css">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./planner.png">
+<meta name="theme-color" content="#3F6B4F">
+<script src="./device.js"></script>
+<style>@media(max-width:680px){input,select,textarea{font-size:16px!important}body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}button,a.btn{min-height:40px}}</style>
 </head>
 <body>
 <header class="top">
@@ -71,6 +76,7 @@
     <div class="weekstrip" id="weekStrip" role="list" aria-label="This week"></div>
   </div>
 
+  <a href="./projects.html" class="btn" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;white-space:normal;text-align:left;padding:12px 16px;margin:14px 0;background:var(--accent-soft)"><strong>Projects &amp; sprints →</strong><span id="sprintTeaser" style="overflow-wrap:anywhere">Plan your next focus block</span></a>
   <div class="home-main">
     <section class="agenda" aria-labelledby="agendaTitle">
       <div class="agenda-head">
@@ -280,8 +286,19 @@
 
 <dialog id="confirm"><form method="dialog"><p id="confirmText"></p><div class="row end"><button value="no" class="btn ghost">Cancel</button><button value="yes" class="btn primary" id="confirmYes">Yes</button></div></form></dialog>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="/app.js"></script>
-<script src="/modules.js"></script>
-<script src="/home.js"></script>
-</body>
+<script src="./app.js"></script>
+<script src="./modules.js"></script>
+<script src="./home.js"></script>
+<script src="./scrum.js"></script>
+<script>
+(async function teaser(){
+ try{
+ const data=await (await fetch('/api/workspace')).json(),p=data.projects?.find(v=>v.id===data.active)
+ if(p){const s=PM.current(p,PM.now()),x=PM.picks(p,s)[0]
+ document.getElementById('sprintTeaser').textContent=p.name+' · '+(x?x.title+' · '+x.remaining+'h': 'Review sprint')}
+ }catch{}
+ setTimeout(teaser,60000)
+})()
+</script></body>
 </html>
+

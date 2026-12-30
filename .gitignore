@@ -17,3 +17,10 @@ error.log
 
 .builddeps/
 /FocusPlanner.exe
+
+# Private planner records and exports
+projects-v*.json
+projects-v*.tmp
+FocusPlanner-*.json
+Register.csv
+Handoff.md

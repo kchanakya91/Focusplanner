@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Focus Planner</title><link rel="icon" href="icon.svg"><link rel="stylesheet" href="projects.css"><link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./planner.png">
+<meta name="theme-color" content="#3F6B4F">
+<script src="./device.js"></script>
+<style>@media(max-width:680px){input,select,textarea{font-size:16px!important}body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}button,a.btn{min-height:40px}}</style>
+</head>
+<body><header><div class="row wrap"><strong class="logo">☘ &nbsp;Focus Planner</strong><a id="home" href="./index.html">Personal planner</a><span class="push"></span><button onclick="manage()">Projects</button><button onclick="imports()">Import CSV</button><button onclick="files()">Backups</button></div></header>
+<main class="wrap"><div id="top"></div><nav id="nav" aria-label="Project"></nav><div id="page" aria-live="polite"></div><footer id="foot"></footer></main>
+<dialog id="dialog"><form id="form"><div class="row"><h2 id="heading"></h2><button type="button" class="push" onclick="dlg.close()">Cancel</button></div><div id="fields"></div><p role="alert" id="error"></p><button class="primary" id="submit">Save</button></form></dialog>
+<div role="status" id="notice"></div><script src="scrum.js"></script><script src="projects.js"></script></body></html>

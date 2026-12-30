@@ -1,0 +1,10 @@
+{
+  "name":"Focus Planner",
+  "short_name":"Focus Planner",
+  "start_url":"./index.html",
+  "scope":"./",
+  "display":"standalone",
+  "theme_color":"#3F6B4F",
+  "background_color":"#FBF6EA",
+  "icons":[{"src":"planner.png","sizes":"512x512","type":"image/png"}]
+}

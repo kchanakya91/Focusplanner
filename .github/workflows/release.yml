@@ -2,6 +2,7 @@ name: Build installer
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -39,3 +40,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" dist/FocusPlanner-Setup.exe dist/FocusPlanner-portable.zip --title "Focus Planner ${{ github.ref_name }}" --generate-notes
+

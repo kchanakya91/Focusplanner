@@ -26,6 +26,7 @@ def log_error(text):
 # ---------------------------------------------------------------- Windows ---
 def run_window(lock, stop):
     import webview
+    webview.settings["ALLOW_DOWNLOADS"] = True  # user-initiated project exports
 
     # Let Windows group the shortcut and the native window by the executable path.
     window = webview.create_window("Focus Planner", URL, width=1250, height=800,
@@ -143,3 +144,4 @@ if __name__ == "__main__":
     except Exception:
         log_error(traceback.format_exc())
         raise
+
